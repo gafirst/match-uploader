@@ -181,11 +181,25 @@ export const useChangeEventStore = defineStore("changeEvent", () => {
       return false;
     }
 
-    // If these aren't done in series, it will cause a
-    await settingsStore.saveSetting("eventTbaCode", eventKey, "setting");
-    await settingsStore.saveSetting("eventName", eventName, "setting");
+    // Must be done in series
+    const eventTbaCodeUpdateResult = await settingsStore.saveSetting("eventTbaCode", eventKey, "setting");
+    let eventNameUpdateResult: string | true | null = null;
+    if (typeof eventTbaCodeUpdateResult === "boolean" && eventTbaCodeUpdateResult) {
+      eventNameUpdateResult = await settingsStore.saveSetting("eventName", eventName, "setting");
+    }
 
     saveChangesLoading.value = false;
+    console.log(eventTbaCodeUpdateResult)
+    if (typeof eventTbaCodeUpdateResult === "string") {
+      saveChangesError.value = `Unable to save changes: ${eventTbaCodeUpdateResult}`;
+      return false;
+    }
+
+    if (typeof eventNameUpdateResult === "string") {
+      saveChangesError.value = `Unable to save changes: ${eventNameUpdateResult}`;
+      return false;
+    }
+
     if (settingsStore.error) {
       saveChangesError.value = `Unable to save changes: ${settingsStore.error}`;
       return false;
@@ -208,6 +222,8 @@ export const useChangeEventStore = defineStore("changeEvent", () => {
     sampleVideoTitles.value = null;
     sampleVideoTitlesError.value = "";
     sampleVideoTitlesLoading.value = false;
+    saveChangesError.value = "";
+    saveChangesLoading.value = false;
   }
 
   return {

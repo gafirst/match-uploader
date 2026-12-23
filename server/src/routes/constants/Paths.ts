@@ -78,6 +78,7 @@ const Paths = {
   AutoUpload: {
     Base: "/autoUpload",
     Enable: "/enable",
+    SuggestStartingMatchKey: "/status",
   }
 };
 

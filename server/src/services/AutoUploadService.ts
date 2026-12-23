@@ -1,13 +1,15 @@
-import { queueJob } from "@src/util/queueJob";
-import { graphileWorkerUtils, prisma } from "@src/server";
-import { io } from "@src/index";
 import { getSettings, setSetting } from "@src/services/SettingsService";
 import { PlayoffsType } from "@src/models/PlayoffsType";
 import MatchKey from "@src/models/MatchKey";
 import { EnableAutoUploadResponse } from "@src/models/AutoUpload";
 import { Match } from "@src/models/Match";
+import type { WorkerPrismaClient } from "@src/worker";
+import { AutoUploadMetadata, PrismaClient } from "@prisma/client";
 
-// FIXME: Reference this from AutoUpload task
+// Functions in this file should not depend on anything in YouTubeService.ts or
+// directly or indirectly depend on anything in server/src/index.ts (e.g., WorkerService.ts), as this
+// causes the Express server to run on the worker
+
 export async function getUnmetAutoUploadPrereqs(proposedMatchKey: MatchKey): Promise<string[]> {
   const {
     eventTbaCode,
@@ -24,12 +26,10 @@ export async function getUnmetAutoUploadPrereqs(proposedMatchKey: MatchKey): Pro
     result.push("Starting match key must be part of currently selected event");
   }
 
-  // FIXME: Add remaining preconditions here
-
   return result;
 }
 
-export async function enableAutoUpload(startingMatchKey: MatchKey): Promise<EnableAutoUploadResponse> {
+export async function enableAutoUpload(prisma: PrismaClient | WorkerPrismaClient, startingMatchKey: MatchKey): Promise<EnableAutoUploadResponse> {
   const {
     autoUploadEnabled,
     eventTbaCode,
@@ -75,28 +75,12 @@ export async function enableAutoUpload(startingMatchKey: MatchKey): Promise<Enab
   };
 }
 
-/**
- * Queue an autoUpload job to run immediately.
- *
- * Note: Only one manually-triggered autoUpload job can be triggered at a time
- */
-export async function triggerAutoUploadJob() {
-  return await queueJob(
-    prisma,
-    graphileWorkerUtils.addJob,
-    io,
-    "Manual trigger",
-    "autoUpload",
-    {
-      _cron: {
-        ts: new Date().toISOString(),
-        backfill: false,
-      },
-      manualTrigger: true,
-    },
-    {
-      maxAttempts: 1,
-      jobKey: "autoUpload-manual-trigger",
-    },
-  );
+export async function getAutoUploadStatus(prisma: PrismaClient | WorkerPrismaClient): Promise<AutoUploadMetadata | null> {
+  const settings  = await getSettings();
+
+  return await prisma.autoUploadMetadata.findUnique({
+      where: {
+        eventKey: settings.eventTbaCode
+      }
+    });
 }

@@ -1,6 +1,8 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { useSettingsStore } from "@/stores/settings";
+import { socket } from "@/socket";
+import { AutoUploadMetadata, isAutoUploadMetadata } from "@/types/autoUpload/AutoUploadMetadata";
 
 export const useAutoUploadStore = defineStore("autoUpload", () => {
   const settingsStore = useSettingsStore();
@@ -10,6 +12,24 @@ export const useAutoUploadStore = defineStore("autoUpload", () => {
   const unmetPrereqs = ref<string[] | null>(null);
 
   const isEnabled = computed(() => settingsStore.settings?.autoUploadEnabled);
+  const lastMetadata = ref<AutoUploadMetadata | null>(null);
+
+  /**
+   * Binds Socket.IO listeners
+   *
+   * Adapted from https://socket.io/how-to/use-with-vue#with-pinia
+   */
+  function bindEvents() {
+    socket.on("autoupload", async (payload) => {
+      console.log("Received autoupload event", payload.data);
+      if (!isAutoUploadMetadata(payload.data)) {
+        console.warn("Ignoring invalid autoupload event", payload);
+        return;
+      }
+
+      lastMetadata.value = payload.data;
+    });
+  }
 
   async function enable(startingMatchKey: string | null) {
     if (!startingMatchKey) {
@@ -72,11 +92,13 @@ export const useAutoUploadStore = defineStore("autoUpload", () => {
   }
 
   return {
+    bindEvents,
     disable,
     enable,
     changeStateError,
     changeStateLoading,
     isEnabled,
+    lastMetadata,
     unmetPrereqs,
   }
 });

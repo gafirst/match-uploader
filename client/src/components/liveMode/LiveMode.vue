@@ -12,7 +12,7 @@
     </VCardTitle>
     <VCardText style="color: initial">
       <VAlert variant="tonal" color="error" density="compact" class="mb-2" >
-        Live Mode will be fully replaced by Auto Upload (below) in a future release.
+        Live Mode will be fully replaced by Auto Upload in a future release.
       </VAlert>
       <template v-if="!liveMode.isActive">
         <p class="mb-2">

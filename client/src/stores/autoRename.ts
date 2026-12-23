@@ -211,29 +211,12 @@ export const useAutoRenameStore = defineStore("autoRename", () => {
     return true;
   }
 
-  const isConnected = ref(false);
-  const isInitialConnectionPending = ref(true);
-
-  watch(isConnected, (newValue) => {
-    console.log("isConnected changed to", newValue);
-  });
-
   /**
    * Binds Socket.IO listeners
    *
    * Adapted from https://socket.io/how-to/use-with-vue#with-pinia
    */
   function bindEvents() {
-    socket.on("connect", () => {
-      isConnected.value = true;
-      isInitialConnectionPending.value = false;
-      console.log("Connected to socket.io server!");
-    });
-
-    socket.on("disconnect", () => {
-      isConnected.value = false;
-    });
-
     socket.on("autorename", async (payload) => {
       console.log("Received autorename event", payload.association);
       if (!isAutoRenameAssociation(payload.association)) {

@@ -8,6 +8,7 @@ import { useSettingsStore } from "@/stores/settings";
 import { PLAYOFF_DOUBLE_ELIM } from "@/types/MatchType";
 import { LiveModeRequirements } from "@/types/liveMode/LiveModeRequirements";
 import { useWorkerStore } from "@/stores/worker";
+import { useAutoUploadStore } from "@/stores/autoUpload";
 
 export const useLiveModeStore = defineStore("liveMode", () => {
   const lastTick = ref<Date | null>(null);
@@ -34,6 +35,7 @@ export const useLiveModeStore = defineStore("liveMode", () => {
   const playlistStore = usePlaylistsStore();
   const matchStore = useMatchStore();
   const workerStore = useWorkerStore();
+  const autoUploadStore = useAutoUploadStore();
 
   const missingPlaylistLabels = ref<string[]>([]);
 
@@ -52,6 +54,7 @@ export const useLiveModeStore = defineStore("liveMode", () => {
       doubleElimPlayoffs: settingsStore.settings?.playoffsType === PLAYOFF_DOUBLE_ELIM,
       replayDisabled: !matchStore.isReplay,
       workerConnected: workerStore.isConnected,
+      autoUploadDisabled: !autoUploadStore.isEnabled,
     };
   });
 

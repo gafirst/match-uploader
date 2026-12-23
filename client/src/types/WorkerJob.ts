@@ -81,7 +81,7 @@ export interface WorkerEvents<EventName extends WorkerEvent> {
   workerJob: WorkerJob;
 }
 
-function isWorkerJob(x: unknown): x is WorkerJob {
+export function isWorkerJob(x: unknown): x is WorkerJob {
   return typeof x === "object" &&
     x !== null &&
     "jobId" in x &&

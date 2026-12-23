@@ -12,9 +12,13 @@ import { PrismaClient } from "@prisma/client";
 import { autoRename } from "@src/tasks/autoRename";
 import { backupDb } from "@src/tasks/backupDb";
 import { renameFile } from "@src/tasks/renameFile";
-import { AUTO_RENAME_ASSOCIATION_UPDATE } from "@src/tasks/types/events";
+import { AUTO_RENAME_ASSOCIATION_UPDATE, AUTO_UPLOAD_METADATA_UPDATE } from "@src/tasks/types/events";
 import { recordJobAttemptMetric } from "@src/util/workerMetrics";
 
+/**
+ * NOTE: When adding new events, if you want clients to receive them, you must add the event type for forwarding in
+ * server/src/util/ws.ts.
+ */
 export const prisma = new PrismaClient().$extends({
     query: {
         autoRenameAssociation: {
@@ -30,6 +34,15 @@ export const prisma = new PrismaClient().$extends({
                 workerIo.emit(AUTO_RENAME_ASSOCIATION_UPDATE, {
                     filePath: association.filePath,
                     eventKey: association.eventKey,
+                });
+            },
+        },
+        autoUploadMetadata: {
+            async upsert({ args, query }) {
+                logger.info(`Prisma upsert handler for autoUploadMetadata`);
+                const metadata = await query(args);
+                workerIo.emit(AUTO_UPLOAD_METADATA_UPDATE, {
+                    ...metadata
                 });
             },
         },

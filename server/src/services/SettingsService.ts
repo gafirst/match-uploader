@@ -27,6 +27,16 @@ export async function setSetting(key: SettingsKey, value: string): Promise<void>
     valueToSave = !!JSON.parse(value);
   }
 
+  if (key === "eventTbaCode" || key === "eventName") {
+    if (currentSettings.autoRenameEnabled) {
+      throw new Error("Cannot change eventTbaCode when Auto Rename is enabled");
+    }
+
+    if (currentSettings.autoUploadEnabled) {
+      throw new Error("Cannot change eventTbaCode when Auto Upload is enabled");
+    }
+  }
+
   return await writeSettingsJson<ISettings>(EnvVars.settingsLocations.settingsFile, {
     ...currentSettings,
     [key]: valueToSave,

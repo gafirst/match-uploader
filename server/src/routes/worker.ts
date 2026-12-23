@@ -4,9 +4,8 @@ import { type IReq, type IRes } from "@src/routes/types/types";
 import { graphileWorkerUtils, prisma } from "@src/server";
 import { body, matchedData, param, validationResult } from "express-validator";
 import { JobStatus } from "@prisma/client";
-import { cancelJob, triggerBackupDbJob } from "@src/services/WorkerService";
+import { cancelJob, triggerAutoUploadJob, triggerBackupDbJob } from "@src/services/WorkerService";
 import { triggerAutoRenameJob } from "@src/services/AutoRenameService";
-import { triggerAutoUploadJob } from "@src/services/AutoUploadService";
 
 export const workerRouter = Router();
 export const workerJobsRouter = Router();
