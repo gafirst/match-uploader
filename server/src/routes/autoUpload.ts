@@ -4,13 +4,16 @@ import { body, matchedData, validationResult } from "express-validator";
 import MatchKey from "@src/models/MatchKey";
 import { IReq, IRes } from "@src/routes/types/types";
 import {
-  enableAutoUpload as enableAutoUploadImpl, getAutoUploadStatus,
+  enableAutoUpload as enableAutoUploadImpl, getAutoUploadMetadata as getAutoUploadMetadataImpl,
 } from "@src/services/AutoUploadService";
 import { getSettings } from "@src/services/SettingsService";
 import { PlayoffsType } from "@src/models/PlayoffsType";
 import { prisma } from "@src/server";
 
 export const autoUploadRouter = Router();
+
+export const autoUploadMetadataRouter = Router();
+autoUploadRouter.use(Paths.AutoUpload.Metadata.Base, autoUploadMetadataRouter);
 
 autoUploadRouter.post(
   Paths.AutoUpload.Enable,
@@ -48,12 +51,11 @@ async function enableAutoUpload(req: IReq, res: IRes): Promise<void> {
   });
 }
 
-autoUploadRouter.get(
-  Paths.AutoUpload.SuggestStartingMatchKey,
-  suggestStartingMatchKey,
+autoUploadMetadataRouter.get(
+  Paths.AutoUpload.Metadata.Get,
+  getAutoUploadMetadata,
 )
 
-async function suggestStartingMatchKey(req: IReq, res: IRes): Promise<void> {
-
-  res.json(await getAutoUploadStatus(prisma));
+async function getAutoUploadMetadata(req: IReq, res: IRes): Promise<void> {
+  res.json(await getAutoUploadMetadataImpl(prisma));
 }

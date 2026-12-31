@@ -78,8 +78,11 @@ const Paths = {
   AutoUpload: {
     Base: "/autoUpload",
     Enable: "/enable",
-    SuggestStartingMatchKey: "/status",
-  }
+    Metadata: {
+      Base: "/metadata",
+      Get: "/",
+    },
+  },
 };
 
 export type TPaths = Immutable<typeof Paths>;

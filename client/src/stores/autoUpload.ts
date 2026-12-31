@@ -12,7 +12,46 @@ export const useAutoUploadStore = defineStore("autoUpload", () => {
   const unmetPrereqs = ref<string[] | null>(null);
 
   const isEnabled = computed(() => settingsStore.settings?.autoUploadEnabled);
-  const lastMetadata = ref<AutoUploadMetadata | null>(null);
+  const lastWsMetadata = ref<AutoUploadMetadata | null>(null);
+  const lastServerMetadata = ref<AutoUploadMetadata | null>(null);
+
+  async function initialize() {
+    await getLastMetadata();
+  }
+
+  async function getLastMetadata() {
+    const response = await fetch("/api/v1/autoUpload/metadata");
+
+    if (!response.ok) {
+      console.error("Unable to fetch last Auto Upload metadata");
+      return;
+    }
+
+    const data = await response.json();
+
+    if (!isAutoUploadMetadata(data)) {
+      console.error("Invalid Auto Upload metadata received from server", data);
+      return;
+    }
+
+
+    lastServerMetadata.value = data;
+  }
+
+  /**
+   * Get the last Auto Upload metadata, preferring the data provided via the WebSocket if available
+   */
+  const lastMetadata = computed(() => {
+    if (lastWsMetadata.value) {
+      return lastWsMetadata.value;
+    }
+
+    if (lastServerMetadata.value) {
+      return lastServerMetadata.value;
+    }
+
+    return null;
+  });
 
   /**
    * Binds Socket.IO listeners
@@ -27,15 +66,23 @@ export const useAutoUploadStore = defineStore("autoUpload", () => {
         return;
       }
 
-      lastMetadata.value = payload.data;
+      lastWsMetadata.value = payload.data;
     });
+  }
+
+  function resetMetadata() {
+    lastServerMetadata.value = null;
+    lastWsMetadata.value = null;
   }
 
   async function enable(startingMatchKey: string | null) {
     if (!startingMatchKey) {
-      console.error("Auto Upload enable called with null startingMatchKey; this is a bug");
+      console.error("Auto Upload enable called with null startingMatchKey");
+      changeStateError.value = `Unable to enable Auto Upload`;
       return;
     }
+
+    resetMetadata();
 
     changeStateLoading.value = true;
 
@@ -51,13 +98,9 @@ export const useAutoUploadStore = defineStore("autoUpload", () => {
       changeStateError.value = `Unable to enable Auto Upload: ${error}`;
       changeStateLoading.value = false;
       return null;
-    })
+    });
 
-    if (!response) {
-      return;
-    }
-
-    if (!response.ok) {
+    if (!response || !response.ok) {
       changeStateError.value = "Unable to enable Auto Upload";
       changeStateLoading.value = false;
       return;
@@ -78,6 +121,7 @@ export const useAutoUploadStore = defineStore("autoUpload", () => {
 
     await settingsStore.getSettings(false);
     changeStateLoading.value = false;
+    await triggerNow(); // This is safe to trigger even if enabling Auto Upload failed, since Auto Upload is a no-op when it is disabled. It might trigger Auto Rename, but that's fine
   }
 
   async function disable() {
@@ -89,17 +133,62 @@ export const useAutoUploadStore = defineStore("autoUpload", () => {
     }
 
     changeStateLoading.value = false;
+
+    resetMetadata();
+  }
+
+  const triggerNowError = ref("");
+  const triggerNowLoading = ref(false);
+  const triggerNowSuccess = ref(false);
+
+  async function triggerNow() {
+    triggerNowError.value = "";
+    triggerNowSuccess.value = false;
+    triggerNowLoading.value = true;
+    const response = await fetch("/api/v1/worker/debug/autoUpload")
+      .catch((error) => {
+        triggerNowError.value = `Unable to trigger auto upload: ${error}`;
+        triggerNowLoading.value = false;
+        return null;
+      });
+
+    if (!response) {
+      return;
+    }
+
+    if (!response.ok) {
+      triggerNowError.value = "Unable to trigger auto upload";
+      triggerNowLoading.value = false;
+      return;
+    }
+
+    const data = await response.json();
+
+    if (!data.success) {
+      console.error("Failed to trigger auto upload", data);
+      triggerNowError.value = "Unable to trigger auto upload";
+      triggerNowLoading.value = false;
+      return;
+    }
+
+    triggerNowLoading.value = false;
+    triggerNowSuccess.value = true;
   }
 
   return {
     bindEvents,
-    disable,
-    enable,
     changeStateError,
     changeStateLoading,
+    disable,
+    enable,
+    initialize,
     isEnabled,
     lastMetadata,
     unmetPrereqs,
+    triggerNowError,
+    triggerNowLoading,
+    triggerNowSuccess,
+    triggerNow,
   }
 });
 

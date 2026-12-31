@@ -33,7 +33,7 @@ export function configureSocketIoEventForwarding(socket: Socket): void {
       } else if (event.startsWith("autorename")) {
         await processAutoRenameEvent(event, data, socket);
       } else if (event.startsWith("autoupload")) {
-        processAutoUploadMetadataEvent(event, data, socket);
+        await processAutoUploadMetadataEvent(event, data, socket);
       } else {
         logger.warn(`No forwarding handler defined for event: ${event}`);
       }

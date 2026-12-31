@@ -15,9 +15,10 @@ import { getExpectedVideoLabels } from "@src/models/YouTubePlaylists";
 import { queueYouTubeVideoUpload } from "@src/services/YouTubeService";
 import { YouTubeVideoPrivacy } from "@src/models/YouTubeVideoPrivacy";
 import { Match } from "@src/models/Match";
-import { AutoUploadStatus, WorkerJob } from "@prisma/client";
+import { AutoUploadMetadata, AutoUploadStatus, WorkerJob } from "@prisma/client";
 import { queueJob } from "@src/util/queueJob";
 import { getUnmetAutoUploadPrereqs } from "@src/services/AutoUploadService";
+import { TbaMatchSimple } from "@src/models/theBlueAlliance/tbaMatchesSimpleApiResponse";
 
 export interface AutoUploadCronPayload {
   _cron: CronPayload;
@@ -33,7 +34,7 @@ function assertIsAutoRenameCronPayload(payload: unknown): asserts payload is Aut
   assertIsCronPayload((payload as unknown as AutoUploadCronPayload)._cron);
 }
 
-async function disableAutoUploadWithError(eventKey: string, lastWorkerJobId: string, message: string) {
+async function disableAutoUploadWithStatus(status: AutoUploadStatus, eventKey: string, lastWorkerJobId: string, message: string) {
   await setSetting("autoUploadEnabled", "false");
 
   const commonProps = {
@@ -42,7 +43,7 @@ async function disableAutoUploadWithError(eventKey: string, lastWorkerJobId: str
     currentMatchKey: null,
     currentMatchName: null,
     missingLabels: [],
-    lastStatus: AutoUploadStatus.ERROR,
+    lastStatus: status,
     lastStatusReason: message,
     lastWorkerJobId,
     hasScore: null,
@@ -58,6 +59,19 @@ async function disableAutoUploadWithError(eventKey: string, lastWorkerJobId: str
     },
     update: {
       ...commonProps,
+    },
+  });
+}
+
+async function setAutoUploadStatus(status: AutoUploadStatus, eventKey: string, lastWorkerJobId: string, message: string | null = null) {
+  await prisma.autoUploadMetadata.update({
+    where: {
+      eventKey,
+    },
+    data: {
+      lastStatus: status,
+      lastStatusReason: message,
+      lastWorkerJobId,
     },
   });
 }
@@ -118,6 +132,8 @@ export async function autoUpload(payload: unknown, {
   logger.info(JSON.stringify(payload));
   assertIsAutoRenameCronPayload(payload);
 
+  await triggerAutoRename(addJob, job.id);
+
   const {
     autoUploadEnabled,
     eventName,
@@ -133,30 +149,52 @@ export async function autoUpload(payload: unknown, {
     return;
   }
 
-  const currentAutoUploadMetadata = await prisma.autoUploadMetadata.findUnique({
+  const metadata = await prisma.autoUploadMetadata.findUnique({
     where: {
       eventKey: eventTbaCode,
     },
   });
 
-  if (!currentAutoUploadMetadata) {
+  if (!metadata) {
     throw new Error("No Auto Upload metadata found for event; it should have been created automatically when Auto Upload was enabled");
   }
 
-  if (!currentAutoUploadMetadata.currentMatchKey) {
-    return await disableAutoUploadWithError(eventTbaCode, job.id, "Current match not set for Auto Upload; it should have been set when Auto Upload was enabled");
+  let shouldRecomputeNextMatch = false;
+  if (!metadata.currentMatchKey) {
+    if (!metadata.lastMatchKey) {
+      return await disableAutoUploadWithStatus(AutoUploadStatus.ERROR, eventTbaCode, job.id, "No current or previous match info available");
+    }
+
+    shouldRecomputeNextMatch = true;
   }
 
-  const currentMatchKey = MatchKey.fromString(currentAutoUploadMetadata.currentMatchKey, playoffsType as PlayoffsType);
-  const currentMatch = await getMatch(currentMatchKey);
-  const currentMatchObj = new Match(currentMatchKey);
+  let currentMatchKey: MatchKey;
+  let currentMatch: TbaMatchSimple;
+  let currentMatchObj: Match;
+
+  if (shouldRecomputeNextMatch && metadata.lastMatchKey) {
+    const candidateMatch = await getNextMatch(MatchKey.fromString(metadata.lastMatchKey, playoffsType as PlayoffsType));
+    if (candidateMatch) {
+      currentMatchKey = MatchKey.fromString(candidateMatch.key, playoffsType as PlayoffsType);
+      currentMatch = candidateMatch;
+      currentMatchObj = new Match(currentMatchKey);
+    } else {
+      return setAutoUploadStatus(AutoUploadStatus.OK, eventTbaCode, job.id);
+    }
+  } else if (metadata.currentMatchKey) {
+    currentMatchKey = MatchKey.fromString(metadata.currentMatchKey, playoffsType as PlayoffsType);
+    currentMatch = await getMatch(currentMatchKey);
+    currentMatchObj = new Match(currentMatchKey);
+  } else {
+    return await disableAutoUploadWithStatus(AutoUploadStatus.ERROR, eventTbaCode, job.id, "Unable to determine current match");
+  }
 
   const unmetPrereqs = await getUnmetAutoUploadPrereqs(currentMatchKey);
   if (unmetPrereqs.length) {
-    return await disableAutoUploadWithError(eventTbaCode, job.id, `Prerequisites no longer met: ${unmetPrereqs.join(", ")}`);
+    return await disableAutoUploadWithStatus(AutoUploadStatus.ERROR, eventTbaCode, job.id, `Prerequisites no longer met: ${unmetPrereqs.join(", ")}`);
   }
 
-  const hasScore = matchIsScored(currentMatch);
+  const hasScore: boolean | null = matchIsScored(currentMatch);
   const videos = await getLocalVideoFilesForMatch(currentMatchKey, false);
 
   const expectedLabels = getExpectedVideoLabels(await getYouTubePlaylists());
@@ -177,10 +215,10 @@ export async function autoUpload(payload: unknown, {
     nextMatch = currentMatch;
     nextMatchObj = currentMatchObj;
 
-    if (!hasScore) {
-      nextStatus = AutoUploadStatus.WAITING_SCORE;
-    } else {
+    if (missingLabels.size) {
       nextStatus = AutoUploadStatus.WAITING_VIDEOS;
+    } else if (!hasScore) {
+      nextStatus = AutoUploadStatus.WAITING_SCORE;
     }
   } else {
     const description = await generateMatchVideoDescription(currentMatchObj, eventName);
@@ -208,9 +246,8 @@ export async function autoUpload(payload: unknown, {
       );
     }
   }
-  await triggerAutoRename(addJob, job.id);
 
-  const result = {
+  const result: Partial<AutoUploadMetadata> = {
     hasScore,
     missingLabels: Array.from(missingLabels),
     lastMatchKey: currentMatchKey.matchKey,
@@ -220,6 +257,11 @@ export async function autoUpload(payload: unknown, {
     lastWorkerJobId: job.id,
     lastStatus: nextStatus,
   };
+
+  if (!result.currentMatchKey) {
+    result.hasScore = null;
+    result.missingLabels = [];
+  }
 
   await prisma.autoUploadMetadata.upsert({
     where: {

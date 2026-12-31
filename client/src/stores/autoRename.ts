@@ -1,6 +1,6 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
 import { AutoRenameAssociationStatus } from "@/types/autoRename/AutoRenameAssociationStatus";
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import {
   AutoRenameAssociation,
   isAutoRenameAssociation,
@@ -61,6 +61,9 @@ export const useAutoRenameStore = defineStore("autoRename", () => {
 
     return associationsList.value.filter((association) => statuses.includes(association.status));
   }
+
+  const weakAssociations = computed(() => associationsInStatus(AutoRenameAssociationStatus.WEAK));
+  const hasWeakAssociations = computed(() => weakAssociations.value.length > 0);
 
   const confirmWeakAssociationError = ref("");
   const confirmWeakAssociationLoading = ref(false);
@@ -204,8 +207,7 @@ export const useAutoRenameStore = defineStore("autoRename", () => {
 
   function isEditable(association: AutoRenameAssociation) {
     if (association.status === AutoRenameAssociationStatus.STRONG) {
-      const editable = !association.renameCompleted;
-      return editable;
+      return !association.renameCompleted;
     }
 
     return true;
@@ -230,14 +232,15 @@ export const useAutoRenameStore = defineStore("autoRename", () => {
 
   return {
     associations: associationsList,
-    associationsMap: associations,
-    associationsInStatus,
     associationsError,
+    associationsInStatus,
+    associationsMap: associations,
     bindEvents,
     confirmWeakAssociation,
     confirmWeakAssociationError,
     confirmWeakAssociationLoading,
     getAssociations,
+    hasWeakAssociations,
     ignoreAssociation,
     ignoreAssociationError,
     ignoreAssociationLoading,
@@ -250,6 +253,7 @@ export const useAutoRenameStore = defineStore("autoRename", () => {
     undoRename,
     undoRenameError,
     undoRenameLoading,
+    weakAssociations,
   };
 });
 

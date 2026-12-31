@@ -13,7 +13,7 @@
           icon="mdi-close"
           @click="show = false; $emit('close')"
         />
-        <VToolbarTitle>Update event key</VToolbarTitle>
+        <VToolbarTitle>Change event</VToolbarTitle>
       </VToolbar>
       <VCardText>
         <VStepper v-model="changeEventStore.currentStep">

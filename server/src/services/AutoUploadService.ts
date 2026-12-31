@@ -75,12 +75,19 @@ export async function enableAutoUpload(prisma: PrismaClient | WorkerPrismaClient
   };
 }
 
-export async function getAutoUploadStatus(prisma: PrismaClient | WorkerPrismaClient): Promise<AutoUploadMetadata | null> {
+export async function getAutoUploadMetadata(prisma: PrismaClient | WorkerPrismaClient): Promise<AutoUploadMetadata | null> {
   const settings  = await getSettings();
 
   return await prisma.autoUploadMetadata.findUnique({
       where: {
         eventKey: settings.eventTbaCode
-      }
+      },
+      include: {
+        lastWorkerJob: {
+          include: {
+            childJobs: true,
+          },
+        },
+      },
     });
 }

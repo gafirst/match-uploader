@@ -85,7 +85,7 @@ const subtitle = computed(() => {
   }
 
   // FIXME: Jank
-  let childJobStatuses = "";
+  let childJobStatuses = " |";
   if (props.job.childJobIds) {
     props.job.childJobIds.forEach(id => {
       const job = workerStore.jobs.get(id);
@@ -93,6 +93,9 @@ const subtitle = computed(() => {
         childJobStatuses += `${job.jobId}: ${job.status} `;
       }
     });
+  }
+  if (childJobStatuses === " |") {
+    childJobStatuses = "";
   }
 
   if (props.job.task !== UPLOAD_VIDEO_TASK) {
@@ -121,7 +124,7 @@ const subtitle = computed(() => {
     }
   }
 
-  return `${baseSubtitle}${postUploadStatus ? " | ": ""}${postUploadStatus} | ${childJobStatuses}`;
+  return `${baseSubtitle}${postUploadStatus ? " | ": ""}${postUploadStatus}${childJobStatuses}`;
 });
 
 const icon = computed(() => {
