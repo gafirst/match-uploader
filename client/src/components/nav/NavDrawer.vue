@@ -41,17 +41,26 @@ import { AutoRenameAssociationStatus } from "@/types/autoRename/AutoRenameAssoci
 import { useLiveModeStore } from "@/stores/liveMode";
 import { LiveModeStatus } from "@/types/liveMode/LiveModeStatus";
 import { useSettingsStore } from "@/stores/settings";
+import { useAutoUploadStore } from "@/stores/autoUpload";
+import { set } from "@vueuse/core";
 
 const workerStore = useWorkerStore();
 const autoRenameStore = useAutoRenameStore();
+const autoUploadStore = useAutoUploadStore();
 const liveModeStore = useLiveModeStore();
 const settingsStore = useSettingsStore();
 autoRenameStore.getAssociations();
 
-const liveModeDotColor = computed(() => {
-  if (!liveModeStore.isActive) {
+const autoUploadDotColor = computed(() => {
+  if (!liveModeStore.isActive && !autoUploadStore.isEnabled) {
     return "";
   }
+
+  if (autoUploadStore.isEnabled) {
+    return "success";
+  }
+
+  // FIXME: Add remaining auto upload states
 
   if ([LiveModeStatus.ERROR, LiveModeStatus.STOPPED].includes(liveModeStore.state)) {
     return "error";
@@ -101,8 +110,8 @@ const navItems = computed(() => {
       to: "/upload-match",
       icon: "mdi-cloud-upload-outline",
       badge: {
-        show: liveModeStore.isActive,
-        color: liveModeDotColor.value,
+        show: liveModeStore.isActive || autoUploadStore.isEnabled,
+        color: autoUploadDotColor.value,
         dot: true,
       },
     },

@@ -8,8 +8,7 @@
     icon="mdi-auto-mode"
   >
     <template #text>
-      <strong>Auto Rename is enabled.</strong> It triggers every 5 minutes and continues running until you disable it,
-      even if you close this page.
+      <strong>Auto Rename is enabled.</strong> It will trigger periodically until disabled, even if you close this window.
     </template>
   </VAlert>
 </template>

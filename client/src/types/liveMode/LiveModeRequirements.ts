@@ -4,6 +4,7 @@ export interface LiveModeRequirements {
   doubleElimPlayoffs: boolean;
   replayDisabled: boolean;
   workerConnected: boolean;
+  autoUploadDisabled: boolean;
 }
 
 export type LiveModeUnsatisfiedRequirements = [keyof LiveModeRequirements];
@@ -16,6 +17,7 @@ export function liveModeRequirementToUiString(requirement: string): string | nul
       "Playoffs type is double eliminations",
     replayDisabled: "Replay flag is disabled in the upload form",
     workerConnected: "Worker is connected",
+    autoUploadDisabled: "Auto Upload is disabled",
   };
 
   if (!Object.hasOwn(outputMap, requirement)) {

@@ -114,7 +114,12 @@ export const useSettingsStore = defineStore("settings", () => {
     });
 
     if (!submitResult.ok) {
-      return `Save error: ${submitResult.status} ${submitResult.statusText}`;
+      let error = "";
+      try {
+        const result = await submitResult.json();
+        error = result?.error || "Unknown error";
+      } catch (e) {}
+      return `Save error (${submitResult.status} ${submitResult.statusText}): ${error}`;
     }
 
     if (settings.value) {

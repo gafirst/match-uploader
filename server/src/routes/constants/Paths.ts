@@ -57,6 +57,7 @@ const Paths = {
     Debug: {
       Base: "/debug",
       AutoRename: "/autoRename",
+      AutoUpload: "/autoUpload",
       BackupDb: "/backupDb",
     },
   },
@@ -73,6 +74,14 @@ const Paths = {
   Events: {
     Base: "/events",
     Autocomplete: "/autocomplete",
+  },
+  AutoUpload: {
+    Base: "/autoUpload",
+    Enable: "/enable",
+    Metadata: {
+      Base: "/metadata",
+      Get: "/",
+    },
   },
 };
 

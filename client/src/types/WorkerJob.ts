@@ -68,6 +68,12 @@ export interface WorkerJob {
   linkedOnTheBlueAlliance: boolean | null;
   createdAt: string;
   updatedAt: string;
+  parentJobId: string | null;
+  parentJob: {
+    jobId: string;
+    childJobs: { jobId: string }[];
+  } | null;
+  childJobIds?: Set<string>;
 }
 
 export interface WorkerEvents<EventName extends WorkerEvent> {
@@ -75,7 +81,7 @@ export interface WorkerEvents<EventName extends WorkerEvent> {
   workerJob: WorkerJob;
 }
 
-function isWorkerJob(x: unknown): x is WorkerJob {
+export function isWorkerJob(x: unknown): x is WorkerJob {
   return typeof x === "object" &&
     x !== null &&
     "jobId" in x &&

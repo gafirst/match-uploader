@@ -1,6 +1,6 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
 import { AutoRenameAssociationStatus } from "@/types/autoRename/AutoRenameAssociationStatus";
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import {
   AutoRenameAssociation,
   isAutoRenameAssociation,
@@ -61,6 +61,9 @@ export const useAutoRenameStore = defineStore("autoRename", () => {
 
     return associationsList.value.filter((association) => statuses.includes(association.status));
   }
+
+  const weakAssociations = computed(() => associationsInStatus(AutoRenameAssociationStatus.WEAK));
+  const hasWeakAssociations = computed(() => weakAssociations.value.length > 0);
 
   const confirmWeakAssociationError = ref("");
   const confirmWeakAssociationLoading = ref(false);
@@ -204,19 +207,11 @@ export const useAutoRenameStore = defineStore("autoRename", () => {
 
   function isEditable(association: AutoRenameAssociation) {
     if (association.status === AutoRenameAssociationStatus.STRONG) {
-      const editable = !association.renameCompleted;
-      return editable;
+      return !association.renameCompleted;
     }
 
     return true;
   }
-
-  const isConnected = ref(false);
-  const isInitialConnectionPending = ref(true);
-
-  watch(isConnected, (newValue) => {
-    console.log("isConnected changed to", newValue);
-  });
 
   /**
    * Binds Socket.IO listeners
@@ -224,16 +219,6 @@ export const useAutoRenameStore = defineStore("autoRename", () => {
    * Adapted from https://socket.io/how-to/use-with-vue#with-pinia
    */
   function bindEvents() {
-    socket.on("connect", () => {
-      isConnected.value = true;
-      isInitialConnectionPending.value = false;
-      console.log("Connected to socket.io server!");
-    });
-
-    socket.on("disconnect", () => {
-      isConnected.value = false;
-    });
-
     socket.on("autorename", async (payload) => {
       console.log("Received autorename event", payload.association);
       if (!isAutoRenameAssociation(payload.association)) {
@@ -247,14 +232,15 @@ export const useAutoRenameStore = defineStore("autoRename", () => {
 
   return {
     associations: associationsList,
-    associationsMap: associations,
-    associationsInStatus,
     associationsError,
+    associationsInStatus,
+    associationsMap: associations,
     bindEvents,
     confirmWeakAssociation,
     confirmWeakAssociationError,
     confirmWeakAssociationLoading,
     getAssociations,
+    hasWeakAssociations,
     ignoreAssociation,
     ignoreAssociationError,
     ignoreAssociationLoading,
@@ -267,6 +253,7 @@ export const useAutoRenameStore = defineStore("autoRename", () => {
     undoRename,
     undoRenameError,
     undoRenameLoading,
+    weakAssociations,
   };
 });
 

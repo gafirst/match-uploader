@@ -5,7 +5,19 @@
       md="4"
     >
       <h1>Upload match</h1>
-      <LiveMode />
+
+      <VExpansionPanels>
+        <VExpansionPanel>
+          <VExpansionPanelTitle>
+            Live mode <VChip class="ml-2" color="error" prepend-icon="mdi-close-box">Deprecated</VChip>
+          </VExpansionPanelTitle>
+          <VExpansionPanelText>
+            <LiveMode />
+          </VExpansionPanelText>
+        </VExpansionPanel>
+      </VExpansionPanels>
+
+      <AutoUpload />
       <VAlert
         v-if="!!error"
         color="error"
@@ -107,6 +119,7 @@ import MatchMetadata from "@/components/matches/MatchMetadata.vue";
 import LiveMode from "@/components/liveMode/LiveMode.vue";
 import { UPLOAD_VIDEO_TASK } from "@/types/WorkerJob";
 import { VideoInfo } from "@/types/VideoInfo";
+import AutoUpload from "@/components/autoUpload/AutoUpload.vue";
 
 const error = ref("");
 

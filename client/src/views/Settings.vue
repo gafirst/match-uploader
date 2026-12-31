@@ -25,16 +25,27 @@
 
         <VAlert
           v-if="matchStore.selectedMatchKey"
-          class="mb-4"
+          class="mt-2 mb-2"
           color="warning"
+          variant="tonal"
         >
           Switching events will clear the current selected match
+        </VAlert>
+
+        <VAlert
+          v-if="settingsStore.settings?.autoRenameEnabled || settingsStore.settings?.autoUploadEnabled"
+          class="mt-2 mb-2"
+          color="error"
+          variant="tonal"
+        >
+          To switch events, disable Auto Rename and Auto Upload
         </VAlert>
 
         <h2>
           Event <VBtn
             size="small"
             @click="showEventCodeWizardDialog = true"
+            :disabled="settingsStore.settings?.autoRenameEnabled || settingsStore.settings?.autoUploadEnabled"
           >
             Change
           </VBtn>

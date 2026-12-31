@@ -5,6 +5,7 @@
     max-width="900"
     :fullscreen="useFullscreenModal"
     @after-leave="() => changeEventStore.reset()"
+    persistent
   >
     <VCard>
       <VToolbar color="primary">
@@ -12,7 +13,7 @@
           icon="mdi-close"
           @click="show = false; $emit('close')"
         />
-        <VToolbarTitle>Update event key</VToolbarTitle>
+        <VToolbarTitle>Change event</VToolbarTitle>
       </VToolbar>
       <VCardText>
         <VStepper v-model="changeEventStore.currentStep">
@@ -81,6 +82,15 @@
             </VStepperWindowItem>
             <VStepperWindowItem :value="changeEventsWizardSteps[2]">
               <LoadingSpinner v-if="changeEventStore.sampleVideoTitlesLoading" />
+              <VAlert
+                v-else-if="!!changeEventStore.saveChangesError"
+                variant="tonal"
+                color="error"
+                density="compact"
+                icon="mdi-alert-circle-outline"
+              >
+                {{ changeEventStore.saveChangesError }}
+              </VAlert>
               <VAlert
                 v-else-if="!!changeEventStore.sampleVideoTitlesError"
                 variant="tonal"
@@ -156,9 +166,9 @@
               #next
             >
               <VBtn
-                :disabled="false"
+                :disabled="changeEventStore.sampleVideoTitlesLoading"
                 variant="elevated"
-                color="primary"
+                :color="!changeEventStore.sampleVideoTitlesLoading && !changeEventStore.sampleVideoTitles?.passed ? 'warning' : 'primary'"
                 @click="saveChanges"
               >
                 Save
@@ -243,9 +253,6 @@ async function saveChanges() {
     emit("close");
     return;
   }
-
-  show.value = false;
-  emit("close");
 }
 
 </script>

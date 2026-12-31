@@ -35,7 +35,12 @@ model WorkerJob {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  UploadedVideo UploadedVideo[]
+  UploadedVideo      UploadedVideo[]
+  autoUploadMetadata AutoUploadMetadata?
+
+  parentJobId String?
+  parentJob   WorkerJob?  @relation("RelatedJobs", fields: [parentJobId], references: [jobId])
+  childJobs   WorkerJob[] @relation("RelatedJobs")
 }
 
 enum JobStatus {
@@ -109,6 +114,31 @@ model AutoRenameMetadata {
   updatedAt DateTime @updatedAt
 
   @@id([eventKey, label], name: "id")
+}
+
+enum AutoUploadStatus {
+  OK
+  WAITING_SCORE
+  WAITING_VIDEOS
+  ERROR
+}
+
+model AutoUploadMetadata {
+  eventKey         String           @id @unique
+  lastStatus       AutoUploadStatus @default(OK)
+  lastStatusReason String?
+  lastWorkerJobId  String?          @unique
+  lastWorkerJob    WorkerJob?       @relation(fields: [lastWorkerJobId], references: [jobId])
+
+  lastMatchKey     String?
+  lastMatchName    String?
+  currentMatchKey  String?
+  currentMatchName String?
+  missingLabels    String[]
+  hasScore         Boolean?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model UploadedVideo {
